@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FrameList – Film Production Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #313338; --panel: #2b2d31; --panel2: #232428; --rail: #1e1f22; --ink: #f2f3f5; --muted: #b5bac1;
+    --green: #58cc02; --green-d: #46a302; --blue: #1cb0f6; --blue-d: #1899d6; --yellow: #ffc800; --purple: #ce82ff; --red: #ff4b4b;
+    --accent: #58cc02; --accent-ink: #fff; --ok: #58cc02; --line: #3f4147; --danger: #ff4b4b; --blurple: #5865f2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  .app { display: grid; grid-template-columns: 76px 240px 1fr; min-height: 100vh; }
+  /* Rail of films (like servers) */
+  .rail { background: var(--rail); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+  .ricon { width: 50px; height: 50px; border-radius: 50%; border: 0; background: var(--bg); color: var(--ink); font: 900 17px "Nunito", sans-serif; cursor: pointer; transition: border-radius .15s, background .15s; position: relative; flex-shrink: 0; }
+  .ricon:hover, .ricon.on { border-radius: 16px; background: var(--blurple); }
+  .ricon.home { background: var(--green); font-size: 22px; }
+  .ricon.home:hover, .ricon.home.on { background: var(--green-d); }
+  .ricon.add { color: var(--green); font-size: 26px; }
+  .ricon.add:hover { background: var(--green); color: #fff; }
+  .ricon.on::before { content: ""; position: absolute; left: -13px; top: 10px; width: 5px; height: 30px; background: #fff; border-radius: 0 4px 4px 0; }
+  .ricon .ring { position: absolute; bottom: -3px; right: -3px; background: var(--rail); border-radius: 99px; font-size: 9px; padding: 1px 4px; color: var(--yellow); }
+  .rsep { width: 32px; height: 2px; background: var(--line); border-radius: 2px; }
+  /* Channel sidebar */
+  .side { background: var(--panel); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+  .srv { padding: 16px 16px 14px; border-bottom: 2px solid var(--rail); }
+  .srv-name { font-weight: 900; font-size: 18px; line-height: 1.2; }
+  .srv-sub { color: var(--muted); font-size: 12px; font-weight: 700; margin-top: 2px; }
+  nav { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; flex: 1; overflow-y: auto; }
+  .navlbl { color: var(--muted); font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .6px; padding: 14px 8px 4px; }
+  nav button { background: none; color: var(--muted); border: 0; padding: 8px 10px; border-radius: 8px; cursor: pointer; font: 700 15px "Nunito", sans-serif; text-align: left; }
+  nav button:hover:not(:disabled) { background: #35373c; color: var(--ink); }
+  nav button.active { background: #404249; color: #fff; }
+  nav button:disabled { opacity: .35; cursor: not-allowed; }
+  .side-foot { padding: 12px 14px; background: var(--panel2); font-size: 13px; font-weight: 800; }
+  #switch-wrap { display: none !important; }
+  main { padding: 26px 28px 60px; max-width: 1180px; width: 100%; }
+  h2 { margin: 0 0 6px; font-weight: 900; font-size: 26px; }
+  h3 { font-weight: 900; }
+  .sub { color: var(--muted); margin: 0 0 16px; font-size: 15px; font-weight: 600; }
+  .panel { background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 20px; margin-bottom: 16px; }
+  textarea { width: 100%; min-height: 70px; background: var(--rail); color: var(--ink); border: 2px solid var(--line); border-radius: 12px; padding: 10px; font: 600 15px "Nunito", sans-serif; }
+  textarea.code { min-height: 150px; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+  select, input[type=text], input[type=date], input[type=time] { background: var(--rail); color: var(--ink); border: 2px solid var(--line); border-radius: 12px; padding: 9px 11px; font: 700 15px "Nunito", sans-serif; color-scheme: dark; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--blue); }
+  input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--green); cursor: pointer; vertical-align: middle; }
+  label.f { display: block; font-size: 13px; font-weight: 800; color: var(--muted); margin: 12px 0 5px; text-transform: uppercase; letter-spacing: .4px; }
+  /* Chunky 3D buttons */
+  .btn { background: var(--green); color: #fff; border: 0; padding: 11px 18px; border-radius: 14px; cursor: pointer; font: 900 14px "Nunito", sans-serif; text-transform: uppercase; letter-spacing: .6px; box-shadow: 0 4px 0 var(--green-d); transition: transform .05s, box-shadow .05s, filter .1s; display: inline-block; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: translateY(4px); box-shadow: 0 0 0 var(--green-d); }
+  .btn.ghost { background: transparent; color: var(--ink); border: 2px solid var(--line); box-shadow: 0 4px 0 var(--line); }
+  .btn.ghost:active { box-shadow: 0 0 0 var(--line); }
+  .btn.small { padding: 7px 11px; font-size: 12px; border-radius: 12px; }
+  .btn.danger { color: var(--red); }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+  .msg { margin-top: 14px; padding: 12px 14px; border-radius: 14px; font-size: 15px; font-weight: 800; display: none; }
+  .msg.ok { display: block; background: #d7ffb8; color: #3c7d00; }
+  .msg.err { display: block; background: #ffdfe0; color: #c62828; }
+  code { background: var(--rail); padding: 2px 6px; border-radius: 6px; font-size: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+  .films { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+  .film { border-bottom-width: 6px !important; transition: transform .1s; }
+  .film:hover { transform: translateY(-2px); }
+  .film h3 { margin: 0; font-size: 21px; }
+  .filmhead { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .chip { background: rgba(28,176,246,.15); color: var(--blue); font-size: 11px; font-weight: 900; padding: 4px 10px; border-radius: 99px; white-space: nowrap; text-transform: uppercase; letter-spacing: .4px; }
+  .overall { font-size: 40px; font-weight: 900; margin: 6px 0 2px; color: var(--yellow); }
+  .overall small { font-size: 14px; color: var(--muted); font-weight: 800; }
+  /* Thick rounded progress bars */
+  .pb { margin: 11px 0; }
+  .pb .lbl { display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; color: var(--muted); }
+  .pb .lbl b { color: var(--ink); font-weight: 900; }
+  .bar { height: 16px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 5px; }
+  .bar span { display: block; height: 100%; background: var(--green); border-radius: 99px; position: relative; transition: width .4s cubic-bezier(.3,1.4,.6,1); min-width: 0; }
+  .bar span::after { content: ""; position: absolute; left: 8px; right: 8px; top: 3px; height: 4px; border-radius: 99px; background: rgba(255,255,255,.35); }
+  .bar.c1 span { background: var(--purple); } .bar.c2 span { background: var(--blue); } .bar.c3 span { background: var(--yellow); } .bar.c4 span { background: var(--green); }
+  .shot { background: var(--panel); border: 2px solid var(--line); border-bottom-width: 5px; border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
+  .shot.done { opacity: .5; }
+  .frame { aspect-ratio: 16 / 9; background: #000; position: relative; }
+  .frame img, .frame svg { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .frame .tag { position: absolute; top: 8px; left: 8px; background: var(--green); color: #fff; font-size: 11px; font-weight: 900; padding: 3px 8px; border-radius: 99px; }
+  .frame .src { position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,.7); color: var(--muted); font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 99px; }
+  .shot .body { padding: 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .shot h3 { margin: 0; font-size: 16px; }
+  .shot .desc { font-size: 15px; font-weight: 600; margin: 0; }
+  .shot .meta { color: var(--muted); font-size: 13px; font-weight: 700; margin: 0; }
+  .shot .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 8px; align-items: center; }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; color: var(--muted); font-size: 14px; font-weight: 800; }
+  .lochead { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .lochead h3 { margin: 0; font-size: 20px; }
+  .lochead label { font-weight: 800; }
+  .locgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 8px; }
+  .locgrid input[type=text] { width: 100%; }
+  .refs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .ref { position: relative; width: 120px; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; background: #000; }
+  .ref img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ref button { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,.75); color: #fff; border: 0; border-radius: 99px; cursor: pointer; font-size: 11px; padding: 2px 6px; }
+  .refadd { width: 120px; aspect-ratio: 16/9; border: 2px dashed var(--line); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer; text-align: center; }
+  .refadd:hover { border-color: var(--green); color: var(--green); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-weight: 600; }
+  th, td { text-align: left; padding: 9px 6px; border-bottom: 2px solid var(--line); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 900; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; }
+  td.thumb { width: 96px; }
+  td.thumb img, td.thumb svg { width: 88px; aspect-ratio: 16/9; display: block; border-radius: 8px; background: #000; object-fit: cover; }
+  tr.done td { opacity: .45; }
+  .upnext { display: flex; gap: 18px; align-items: center; background: rgba(88,204,2,.08); border: 2px solid var(--green); border-bottom-width: 5px; border-radius: 18px; padding: 14px; margin: 14px 0 16px; flex-wrap: wrap; }
+  .upnext.wrap { color: var(--green); font-weight: 900; font-size: 17px; }
+  .upframe { width: 260px; max-width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; }
+  .upframe img, .upframe svg { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .uplabel { color: var(--green); font-size: 12px; font-weight: 900; letter-spacing: 1px; }
+  .upshot { font-size: 24px; font-weight: 900; margin: 2px 0; }
+  .updesc { font-size: 17px; font-weight: 700; }
+  .upnotes { color: var(--muted); font-size: 13px; font-weight: 700; margin-top: 4px; }
+  .gearcat h3 { margin: 0 0 8px; font-size: 15px; color: var(--yellow); text-transform: uppercase; letter-spacing: .5px; }
+  .gearitem { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 2px solid var(--line); font-weight: 700; }
+  .gearitem.packed span { text-decoration: line-through; color: var(--muted); }
+  .gearitem span { flex: 1; }
+  .x { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 16px; }
+  .x:hover { color: var(--red); }
+  .sheet { background: #fff; color: #111; border-radius: 18px; padding: 28px; font-weight: 600; }
+  .sheet h2 { color: #111; letter-spacing: 2px; }
+  .sheet .shdr { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; border-bottom: 3px solid #111; padding-bottom: 12px; margin-bottom: 16px; }
+  .sheet .big { font-size: 22px; font-weight: 900; }
+  .sheet .lbl2 { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; color: #666; }
+  .sheet h4 { margin: 18px 0 6px; border-bottom: 2px solid #ddd; padding-bottom: 4px; font-weight: 900; }
+  .sheet th, .sheet td { border-color: #e5e5e5; color: #111; }
+  .sheet th { color: #555; }
+  .sheet .refs img { width: 140px; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; }
+  .sheet .cols { columns: 2; font-size: 14px; }
+  .empty { color: var(--muted); font-style: italic; font-weight: 700; }
+  .hidden { display: none !important; }
+  footer { color: var(--muted); font-size: 12px; font-weight: 700; text-align: center; padding: 30px 0 0; }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; }
+    .rail { flex-direction: row; height: auto; position: static; padding: 10px; overflow-x: auto; }
+    .rsep { width: 2px; height: 32px; }
+    .ricon.on::before { display: none; }
+    .side { position: static; height: auto; }
+    nav { flex-direction: row; flex-wrap: wrap; }
+    .navlbl, .side-foot { display: none; }
+    main { padding: 20px 16px 50px; }
+    .locgrid { grid-template-columns: 1fr; } .sheet .cols { columns: 1; }
+  }
+  @media print {
+    body { background: #fff; color: #000; }
+    .app { display: block; }
+    .rail, .side, .no-print, footer { display: none !important; }
+    main { padding: 0; max-width: none; }
+    .sheet { padding: 0; }
+    tr { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="rail no-print" id="rail" aria-label="Films"></aside>
+<div class="side no-print">
+  <div class="srv"><div class="srv-name" id="srv-name">FrameList</div><div class="srv-sub" id="srv-sub">Film production hub</div></div>
+  <nav>
+    <div class="navlbl">Overview</div>
+    <button data-view="home" class="active">🏠 All films</button>
+    <div class="navlbl">Pre-production</div>
+    <button data-view="shots"># shot-list</button>
+    <button data-view="board"># storyboard</button>
+    <button data-view="locations"># locations</button>
+    <button data-view="gear"># equipment</button>
+    <div class="navlbl">Shoot day</div>
+    <button data-view="callsheet"># call-sheet</button>
+  </nav>
+  <div class="side-foot" id="side-foot"></div>
+  <div id="switch-wrap"><select id="film-switch"></select></div>
+</div>
+<main>
+
+  <!-- HOME: all films with progress -->
+  <section id="view-home">
+    <h2>Your films</h2>
+    <p class="sub">Every project's prep and shooting progress at a glance.</p>
+    <div id="films" class="films"></div>
+    <div class="panel" style="margin-top:18px">
+      <h3 style="margin:0 0 4px">Start a new film</h3>
+      <p class="sub" style="margin:0">Pick the kind of shoot to get a starter shot list and equipment kit, or start blank.</p>
+      <div class="actions">
+        <input type="text" id="nf-title" placeholder="Film title, e.g. Lakeside Listing" style="flex:1;min-width:200px">
+        <select id="nf-type"></select>
+        <input type="date" id="nf-date" title="Shoot date">
+        <button class="btn" id="nf-create">Create film</button>
+      </div>
+      <p class="sub" id="nf-desc" style="margin:10px 0 0"></p>
+      <div id="nf-msg" class="msg"></div>
+    </div>
+  </section>
+
+  <!-- 1: Shot list -->
+  <section id="view-shots" class="hidden">
+    <h2>Shot list</h2>
+    <p class="sub">Add shots one at a time, add a template's shots, or import a spreadsheet. Everything flows into the storyboard, locations and call sheet.</p>
+    <div class="panel">
+      <h3 style="margin:0 0 6px">Add a shot</h3>
+      <div class="actions" style="margin-top:4px">
+        <input type="text" id="a-scene" placeholder="Scene" style="width:80px">
+        <input type="text" id="a-shot" placeholder="Shot" style="width:80px">
+        <select id="a-type"></select>
+        <input type="text" id="a-desc" placeholder="What happens in the shot" style="flex:1;min-width:200px">
+        <input type="text" id="a-loc" placeholder="Location" list="loc-list" style="width:170px">
+        <datalist id="loc-list"></datalist>
+        <button class="btn" id="a-add">Add shot</button>
+      </div>
+      <div id="add-msg" class="msg"></div>
+    </div>
+    <div class="panel">
+      <h3 style="margin:0 0 6px">Import or add from a template</h3>
+      <p class="sub" style="margin:0 0 8px">Paste from a spreadsheet or upload a <code>.csv</code>. Header row (any order): <code>Scene, Shot, Type, Description, Location, Notes</code>.</p>
+      <textarea class="code" id="paste" placeholder="Scene,Shot,Type,Description,Location&#10;1,1A,Wide,Maya waits alone at the bus stop,Campus bus stop"></textarea>
+      <div class="actions">
+        <button class="btn" id="do-import">Import shots</button>
+        <label class="btn ghost" style="cursor:pointer">Upload CSV<input type="file" id="csv-file" accept=".csv,.txt,.tsv" hidden></label>
+        <select id="tpl"></select><button class="btn ghost" id="use-tpl">Add template shots</button>
+        <label style="color:var(--muted);font-size:14px"><input type="checkbox" id="replace"> Replace current list</label>
+      </div>
+      <div id="import-msg" class="msg"></div>
+    </div>
+    <div class="panel"><div id="shot-table"></div></div>
+  </section>
+
+  <!-- 2: Storyboard -->
+  <section id="view-board" class="hidden">
+    <h2>Storyboard</h2>
+    <p class="sub">Every shot gets an automatic framing guide from its shot type as a starting point. Upload a reference photo or sketch to replace it.</p>
+    <div class="filters no-print">Location <select id="f-loc"></select> Scene <select id="f-scene"></select></div>
+    <div id="board" class="grid"></div>
+  </section>
+
+  <!-- 3: Locations -->
+  <section id="view-locations" class="hidden">
+    <h2>Locations</h2>
+    <p class="sub">Each location keeps its address, notes, reference photos and its own shots. On set, "Up next" shows the crew the next shot needed.</p>
+    <div id="locs"></div>
+  </section>
+
+  <!-- 4: Equipment -->
+  <section id="view-gear" class="hidden">
+    <h2>Equipment</h2>
+    <p class="sub">Pack-list for this film. Check items off as they go in the car; reset before each shoot day.</p>
+    <div class="panel">
+      <div id="gear-progress"></div>
+      <div class="actions">
+        <input type="text" id="g-name" placeholder="Item, e.g. 50mm lens" style="flex:1;min-width:180px">
+        <select id="g-cat"></select>
+        <button class="btn" id="g-add">Add item</button>
+        <button class="btn ghost" id="g-kit">Add starter kit</button>
+        <button class="btn ghost" id="g-reset">Uncheck all</button>
+      </div>
+    </div>
+    <div id="gear" class="grid"></div>
+  </section>
+
+  <!-- 5: Call sheet -->
+  <section id="view-callsheet" class="hidden">
+    <h2 class="no-print">Call sheet</h2>
+    <p class="sub no-print">Built automatically from your shots, locations and equipment. Print it or save as PDF for the crew.</p>
+    <div class="panel no-print">
+      <div class="actions" style="margin-top:0">
+        <label style="color:var(--muted);font-size:14px">Location <select id="cs-loc"></select></label>
+        <label style="color:var(--muted);font-size:14px">Date <input type="date" id="cs-date"></label>
+        <label style="color:var(--muted);font-size:14px">Crew call <input type="time" id="cs-time"></label>
+        <button class="btn" id="cs-print">Print / save PDF</button>
+      </div>
+      <label class="f">Notes for the crew (parking, weather, contacts)</label>
+      <textarea id="cs-notes"></textarea>
+    </div>
+    <div id="sheet" class="sheet"></div>
+  </section>
+
+  <div class="actions no-print" style="margin-top:20px"><span style="color:var(--muted);font-size:12px" id="storage-note"></span></div>
+<footer>FrameList · Data is saved in this browser only · Sample content is fictional</footer>
+</main>
+</div>
+
+<script>
+// ================= Starter templates (by type of shoot) =================
+const H = "Scene,Shot,Type,Description,Location,Notes\n";
+const TEMPLATES = {
+  "Real estate walkthrough": {
+    desc: "Listing video: curb appeal, room-by-room flow, and detail shots that sell the space.",
+    gear: [["Camera body","Camera"],["Wide-angle lens (16-35mm)","Camera"],["Gimbal","Grip"],["Tripod","Grip"],["Drone + flight permit","Camera"],["LED panel","Lighting"],["Spare batteries","Power & media"],["Memory cards","Power & media"]],
+    csv: H + `1,1,Extreme wide,Aerial or high angle of the property and street,Exterior,Drone if allowed; shoot at golden hour
+1,2,Wide,Front of house from the curb,Exterior,Straighten verticals
+1,3,Medium,Front door opening into the entry,Exterior,Slow push in
+2,1,Wide,Living room from the corner showing the full space,Living room,Turn on all lights; open blinds
+2,2,Medium,Fireplace or feature wall,Living room,
+2,3,Insert,Detail of flooring or window view,Living room,
+3,1,Wide,Kitchen from the doorway,Kitchen,Clear countertops
+3,2,Medium,Island or counter with appliances,Kitchen,Slow slider move
+3,3,Close-up,Faucet / hardware / backsplash detail,Kitchen,
+4,1,Wide,Primary bedroom from the doorway,Primary bedroom,
+4,2,Wide,Primary bathroom showing vanity and shower,Bathroom,Lid down; towels folded
+5,1,Wide,Backyard or patio,Backyard,
+5,2,Extreme wide,Closing shot of the house at dusk,Exterior,Twilight; interior lights on`
+  },
+  "Action sequence (chase)": {
+    desc: "Foot chase: establish geography, build speed with coverage, and land the payoff.",
+    gear: [["Camera body","Camera"],["Gimbal","Grip"],["Shoulder rig","Grip"],["Wireless monitor","Camera"],["Spare batteries (x4)","Power & media"],["Memory cards","Power & media"],["Walkie-talkies","Other"],["First aid kit","Safety"],["Safety vests & cones","Safety"]],
+    csv: H + `1,1,Extreme wide,Establish the alley and the exits,Alley,High angle so viewers understand the space
+1,2,Medium,Hero spots the target and starts running,Alley,
+1,3,Close-up,Target's face realizes he is being chased,Alley,
+1,4,Wide,Both runners cross frame left to right,Alley,Keep screen direction consistent
+1,5,Insert,Feet pounding through a puddle,Alley,Low angle; high frame rate
+2,1,POV,Hero's view weaving through the crowd,Street market,Handheld or gimbal
+2,2,Medium wide,Target knocks over a cart,Street market,Safety: rehearse with stunt coordinator
+2,3,Over the shoulder,Hero vaults the cart behind the target,Street market,
+2,4,Close-up,Hero's determined face,Street market,
+3,1,Wide,Target hits a dead end at the fence,Parking lot,
+3,2,Medium,Hero arrives and stops; standoff,Parking lot,
+3,3,Extreme close-up,Target's eyes look for a way out,Parking lot,Hold for tension`
+  },
+  "Interview / documentary": {
+    desc: "Sit-down interview plus B-roll to cut away to.",
+    gear: [["Camera A + Camera B","Camera"],["Tripods (x2)","Grip"],["Lav mic","Sound"],["Boom mic + pole","Sound"],["Audio recorder","Sound"],["Headphones","Sound"],["Key, fill & back lights","Lighting"],["Light stands","Grip"],["Batteries & cards","Power & media"]],
+    csv: H + `1,1,Medium,Main interview angle; subject looks just off camera,Interview room,Eye level; 3-point lighting
+1,2,Close-up,Second camera tighter on the face,Interview room,
+1,3,Wide,Room establishing shot,Interview room,
+1,4,Insert,Hands while talking,Interview room,
+2,1,Wide,Subject arriving at workplace,Workplace,B-roll
+2,2,Medium,Subject working at their desk or bench,Workplace,
+2,3,Close-up,Detail of tools or materials they use,Workplace,
+2,4,Over the shoulder,Subject talking with a coworker,Workplace,`
+  },
+  "Music video": {
+    desc: "Performance coverage plus story / mood shots to intercut.",
+    gear: [["Camera body","Camera"],["Gimbal","Grip"],["Playback speaker","Sound"],["RGB LED tubes","Lighting"],["Haze machine","Lighting"],["Batteries & cards","Power & media"]],
+    csv: H + `1,1,Wide,Full performance pass of the song,Performance stage,Playback the track
+1,2,Medium,Artist singing; full song pass,Performance stage,
+1,3,Close-up,Artist face for the chorus,Performance stage,
+1,4,Insert,Hands on instrument,Performance stage,
+2,1,Extreme wide,Artist walking alone through the city,City street,Golden hour
+2,2,Medium close-up,Artist lip-syncs the bridge while walking,City street,Gimbal walking backward
+2,3,POV,Lights passing from a car window,Car,`
+  },
+  "Short film dialogue scene": {
+    desc: "Classic two-person conversation coverage.",
+    gear: [["Camera body","Camera"],["Tripod","Grip"],["Boom mic + pole","Sound"],["Audio recorder","Sound"],["Slate","Other"],["Key light + stand","Lighting"],["Reflector","Lighting"],["Batteries & cards","Power & media"]],
+    csv: H + `1,1,Wide,Master shot of both characters in the room,Cafe,Run the full scene
+1,2,Over the shoulder,Over Character B onto Character A,Cafe,
+1,3,Over the shoulder,Over Character A onto Character B,Cafe,Mind the 180-degree line
+1,4,Close-up,Character A's key line,Cafe,
+1,5,Close-up,Character B's reaction,Cafe,
+1,6,Insert,Coffee cup pushed across the table,Cafe,`
+  }
+};
+const GEAR_CATS = ["Camera", "Grip", "Lighting", "Sound", "Power & media", "Safety", "Other"];
+
+// ================= Data & storage =================
+const KEY = "framelist-v2";
+let state = { projects: [], activeId: null };
+let view = "home";
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.projects)) state = s; } catch (e) {}
+  if (!state.projects.length) seedDemo();
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); $("#storage-note").textContent = ""; }
+  catch (e) { $("#storage-note").textContent = "⚠ Browser storage is full — remove a few uploaded images to keep saving."; }
+}
+const P = () => state.projects.find(p => p.id === state.activeId);
+
+// ================= Helpers =================
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+function showMsg(el, text, ok) { el.textContent = text; el.className = "msg " + (ok ? "ok" : "err"); }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const natural = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+function fmtDate(d) { return d ? new Date(d + "T00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "Date not set"; }
+function fmtTime(t) { if (!t) return "—"; const [h, m] = t.split(":").map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); }
+function bar(label, a, b, c) {
+  return `<div class="pb"><div class="lbl">${label}<b>${b ? `${a}/${b} · ${pct(a, b)}%` : "—"}</b></div><div class="bar ${c}"><span style="width:${pct(a, b)}%"></span></div></div>`;
+}
+const sortShots = (list) => [...list].sort((a, b) => natural(a.scene, b.scene) || natural(a.shot, b.shot));
+
+// ================= Shot types & auto framing guide =================
+const TYPES = [
+  ["EWS", "Extreme wide", ["extreme wide", "ews", "els", "establishing", "xws"]],
+  ["MWS", "Medium wide", ["medium wide", "mws", "cowboy", "medium long", "mls"]],
+  ["MCU", "Medium close-up", ["medium close", "mcu"]],
+  ["ECU", "Extreme close-up", ["extreme close", "ecu", "xcu"]],
+  ["WS",  "Wide", ["wide", "ws", "long", "ls", "full"]],
+  ["MS",  "Medium", ["medium", "ms", "mid"]],
+  ["CU",  "Close-up", ["close", "cu"]],
+  ["OTS", "Over the shoulder", ["over", "ots"]],
+  ["POV", "Point of view", ["pov", "point of view"]],
+  ["INS", "Insert", ["insert", "detail", "ins"]]
+];
+function normType(raw) {
+  const t = String(raw || "").toLowerCase().trim();
+  for (const [code, , keys] of TYPES)
+    if (keys.some(k => t === k || (k.length > 3 && t.includes(k)) || t.split(/[\s\/-]+/).includes(k))) return code;
+  return "MS";
+}
+const typeName = (code) => (TYPES.find(t => t[0] === code) || [, "Medium"])[1];
+function person(scale, ty, x = 80, fill = "#f5b33b") {
+  return `<g transform="translate(${x},${ty}) scale(${scale})" fill="${fill}"><circle cx="0" cy="-22" r="7"/><path d="M-10,-13 Q0,-17 10,-13 L11,10 L-11,10 Z"/><rect x="-9" y="10" width="7" height="30" rx="2"/><rect x="2" y="10" width="7" height="30" rx="2"/></g>`;
+}
+function guideSVG(code) {
+  const grid = `<g stroke="#ffffff22" stroke-width=".5"><line x1="53.3" y1="0" x2="53.3" y2="90"/><line x1="106.7" y1="0" x2="106.7" y2="90"/><line x1="0" y1="30" x2="160" y2="30"/><line x1="0" y1="60" x2="160" y2="60"/></g>`;
+  const ground = `<rect x="0" y="62" width="160" height="28" fill="#1f2430"/>`;
+  let fig;
+  switch (code) {
+    case "EWS": fig = ground + person(.35, 76); break;
+    case "WS":  fig = ground + person(1, 45); break;
+    case "MWS": fig = person(1.55, 52); break;
+    case "MCU": fig = person(3, 104); break;
+    case "CU":  fig = person(4.5, 146); break;
+    case "ECU": fig = person(9, 252); break;
+    case "OTS": fig = person(3, 104, 104) + `<ellipse cx="22" cy="92" rx="40" ry="34" fill="#3a4152"/><circle cx="30" cy="40" r="20" fill="#3a4152"/>`; break;
+    case "POV": fig = ground + person(.9, 50) + `<rect x="0" y="0" width="160" height="90" fill="none" stroke="#000" stroke-width="26" rx="40" opacity=".85"/>`; break;
+    case "INS": fig = `<rect x="45" y="22" width="70" height="46" rx="4" fill="#f5b33b"/><rect x="53" y="30" width="54" height="5" fill="#1b1400"/><rect x="53" y="40" width="40" height="5" fill="#1b1400"/>`; break;
+    default:    fig = person(2, 70);
+  }
+  return `<svg viewBox="0 0 160 90" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${typeName(code)} framing guide"><rect width="160" height="90" fill="#0d0f14"/>${grid}${fig}</svg>`;
+}
+const frameHTML = (s) => s.frame ? `<img src="${s.frame}" alt="Reference frame">` : guideSVG(s.type);
+
+// Resize uploaded images so many of them fit in browser storage
+function shrinkImage(file, done) {
+  const r = new FileReader();
+  r.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const w = Math.min(640, img.width), h = Math.round(img.height * (w / img.width));
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      done(c.toDataURL("image/jpeg", 0.72));
+    };
+    img.src = r.result;
+  };
+  r.readAsDataURL(file);
+}
+
+// ================= Parsing shot lists =================
+function parseDelimited(text) {
+  const firstLine = text.split(/\r?\n/)[0] || "";
+  const d = firstLine.includes("\t") && !firstLine.includes(",") ? "\t" : ",";
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { f += '"'; i++; } else if (c === '"') q = false; else f += c; }
+    else if (c === '"') q = true;
+    else if (c === d) { row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+    else f += c;
+  }
+  row.push(f); rows.push(row);
+  return rows.map(r => r.map(x => x.trim())).filter(r => r.some(x => x));
+}
+function columnMap(header) {
+  const h = header.map(x => x.toLowerCase());
+  if (!h.some(x => /scene|shot|desc|loc|type|size|framing/.test(x)))
+    return { map: { scene: 0, shot: 1, type: 2, description: 3, location: 4, notes: 5 }, hasHeader: false };
+  const map = {};
+  h.forEach((x, i) => {
+    if (/type|size|framing|angle/.test(x)) map.type ??= i;
+    else if (/desc|action|subject/.test(x)) map.description ??= i;
+    else if (/loc|set|place/.test(x)) map.location ??= i;
+    else if (/note|lens|gear/.test(x)) map.notes ??= i;
+    else if (/scene|sc\b/.test(x)) map.scene ??= i;
+    else if (/shot|#|no/.test(x)) map.shot ??= i;
+  });
+  return { map, hasHeader: true };
+}
+function newShot(o) {
+  return { id: uid(), scene: o.scene || "1", shot: o.shot || "1", type: normType(o.type), description: o.description,
+           location: o.location || "Unassigned", notes: o.notes || "", frame: null, done: false };
+}
+function importText(text) {
+  const rows = parseDelimited(text.trim());
+  if (!rows.length) return { error: "Nothing to import — paste a shot list or pick a template." };
+  const { map, hasHeader } = columnMap(rows[0]);
+  if (hasHeader && map.description === undefined) return { error: "Couldn't find a Description column. Add a header row like: Scene, Shot, Type, Description, Location." };
+  const get = (r, k) => map[k] !== undefined ? (r[map[k]] || "") : "";
+  let skipped = 0; const parsed = [];
+  (hasHeader ? rows.slice(1) : rows).forEach((r, i) => {
+    const description = get(r, "description");
+    if (!description) { skipped++; return; }
+    parsed.push(newShot({ scene: get(r, "scene"), shot: get(r, "shot") || String(i + 1), type: get(r, "type"), description, location: get(r, "location"), notes: get(r, "notes") }));
+  });
+  return { parsed, skipped };
+}
+
+// ================= Projects =================
+function syncLocations(p) {
+  const used = new Set(p.shots.map(s => s.location));
+  used.forEach(n => { p.locations[n] ||= { address: "", notes: "", refs: [], scouted: false }; });
+  Object.keys(p.locations).forEach(n => { const l = p.locations[n]; if (!used.has(n) && !l.address && !l.refs.length && !l.notes) delete p.locations[n]; });
+}
+function makeProject(title, type, date) {
+  const p = { id: uid(), title, type, shootDate: date || "", callTime: "07:00", crewNotes: "", shots: [], locations: {}, gear: [] };
+  const t = TEMPLATES[type];
+  if (t) { p.shots = importText(t.csv).parsed; p.gear = t.gear.map(([name, cat]) => ({ id: uid(), name, cat, packed: false })); }
+  syncLocations(p);
+  return p;
+}
+function stats(p) {
+  syncLocations(p);
+  const locs = Object.values(p.locations);
+  const s = {
+    shots: p.shots.length, filmed: p.shots.filter(x => x.done).length, framed: p.shots.filter(x => x.frame).length,
+    locs: locs.length, scouted: locs.filter(l => l.scouted).length,
+    gear: p.gear.length, packed: p.gear.filter(g => g.packed).length
+  };
+  const parts = [[s.framed, s.shots], [s.scouted, s.locs], [s.packed, s.gear], [s.filmed, s.shots]].filter(([, b]) => b);
+  s.overall = parts.length ? Math.round(parts.reduce((t, [a, b]) => t + a / b, 0) / parts.length * 100) : 0;
+  return s;
+}
+function seedDemo() {
+  const p = makeProject("Last Bus Home", "Short film dialogue scene", "2026-11-07");
+  p.locations["Cafe"].address = "Campus Coffee House, 800 W Campbell Rd (fictional)";
+  p.locations["Cafe"].notes = "Owner OK'd 7–10 AM before opening. Power outlets by the counter.";
+  p.locations["Cafe"].scouted = true;
+  p.shots[0].done = true; p.gear.slice(0, 4).forEach(g => g.packed = true);
+  const q = makeProject("Lakeside Listing", "Real estate walkthrough", "2026-11-14");
+  state = { projects: [p, q], activeId: p.id };
+  save();
+}
+
+// ================= HOME =================
+$("#nf-type").innerHTML = Object.keys(TEMPLATES).map(k => `<option>${esc(k)}</option>`).join("") + `<option>Blank project</option>`;
+const nfDesc = () => { const t = TEMPLATES[$("#nf-type").value]; $("#nf-desc").textContent = t ? t.desc + ` Includes ${importText(t.csv).parsed.length} starter shots and a ${t.gear.length}-item gear kit.` : "Start with an empty shot list and gear list."; };
+$("#nf-type").addEventListener("change", nfDesc); nfDesc();
+$("#nf-create").addEventListener("click", () => {
+  const title = $("#nf-title").value.trim();
+  if (!title) return showMsg($("#nf-msg"), "Give your film a title first.", false);
+  if (state.projects.some(p => p.title.toLowerCase() === title.toLowerCase())) return showMsg($("#nf-msg"), "You already have a film with that title.", false);
+  const p = makeProject(title, $("#nf-type").value, $("#nf-date").value);
+  state.projects.unshift(p); state.activeId = p.id; save();
+  $("#nf-title").value = ""; $("#nf-date").value = "";
+  render();
+  showMsg($("#nf-msg"), `"${title}" created with ${p.shots.length} shots, ${Object.keys(p.locations).length} locations and ${p.gear.length} gear items.`, true);
+});
+function renderHome() {
+  $("#films").innerHTML = state.projects.map(p => {
+    const s = stats(p);
+    return `<div class="panel film" style="margin:0">
+      <div class="filmhead"><h3>${esc(p.title)}</h3><span class="chip">${esc(p.type)}</span></div>
+      <p class="sub" style="margin:4px 0 0">🎬 ${fmtDate(p.shootDate)} · ${s.shots} shot${s.shots === 1 ? "" : "s"} · ${s.locs} location${s.locs === 1 ? "" : "s"}</p>
+      <div class="overall">${s.overall}% <small>ready overall</small></div>
+      ${bar("Reference frames added", s.framed, s.shots, "c1")}
+      ${bar("Locations scouted", s.scouted, s.locs, "c2")}
+      ${bar("Gear packed", s.packed, s.gear, "c3")}
+      ${bar("Shots filmed", s.filmed, s.shots, "c4")}
+      <div class="actions"><button class="btn" data-open="${p.id}">Open film</button>
+        <button class="btn ghost small danger" data-del="${p.id}">Delete</button></div>
+    </div>`;
+  }).join("") || `<p class="empty">No films yet — create your first one below.</p>`;
+  $$("[data-open]").forEach(b => b.addEventListener("click", () => { state.activeId = b.dataset.open; save(); go("locations"); }));
+  $$("[data-del]").forEach(b => b.addEventListener("click", () => {
+    const p = state.projects.find(x => x.id === b.dataset.del);
+    if (!confirm(`Delete "${p.title}" and everything in it?`)) return;
+    state.projects = state.projects.filter(x => x !== p);
+    if (state.activeId === p.id) state.activeId = state.projects[0]?.id || null;
+    save(); render();
+  }));
+}
+
+// ================= 1: SHOT LIST =================
+$("#a-type").innerHTML = TYPES.map(t => `<option value="${t[0]}">${t[1]}</option>`).join(""); $("#a-type").value = "MS";
+$("#tpl").innerHTML = Object.keys(TEMPLATES).map(k => `<option>${esc(k)}</option>`).join("");
+$("#a-add").addEventListener("click", () => {
+  const p = P(), description = $("#a-desc").value.trim();
+  if (!description) return showMsg($("#add-msg"), "Describe what happens in the shot.", false);
+  const s = newShot({ scene: $("#a-scene").value.trim(), shot: $("#a-shot").value.trim() || String(p.shots.length + 1),
+    type: typeName($("#a-type").value), description, location: $("#a-loc").value.trim() });
+  p.shots.push(s); syncLocations(p); save();
+  $("#a-desc").value = ""; $("#a-shot").value = "";
+  showMsg($("#add-msg"), `Added shot ${s.scene}-${s.shot} at ${s.location}.`, true); renderShots();
+});
+function runImport(text) {
+  const p = P(), res = importText(text);
+  if (res.error) return showMsg($("#import-msg"), res.error, false);
+  if (!res.parsed.length) return showMsg($("#import-msg"), "No shots found — every row needs a description.", false);
+  p.shots = $("#replace").checked ? res.parsed : p.shots.concat(res.parsed);
+  syncLocations(p); save();
+  const locs = new Set(res.parsed.map(s => s.location)).size;
+  showMsg($("#import-msg"), `Imported ${res.parsed.length} shots across ${locs} location${locs === 1 ? "" : "s"}` +
+    (res.skipped ? ` (skipped ${res.skipped} row${res.skipped === 1 ? "" : "s"} with no description)` : "") + ".", true);
+  renderShots();
+}
+$("#do-import").addEventListener("click", () => runImport($("#paste").value));
+$("#use-tpl").addEventListener("click", () => { const csv = TEMPLATES[$("#tpl").value].csv; $("#paste").value = csv; runImport(csv); });
+$("#csv-file").addEventListener("change", (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = () => { $("#paste").value = r.result; runImport(r.result); e.target.value = ""; };
+  r.readAsText(file);
+});
+function renderShots() {
+  const p = P();
+  $("#loc-list").innerHTML = Object.keys(p.locations).map(n => `<option value="${esc(n)}">`).join("");
+  $("#shot-table").innerHTML = p.shots.length ? `<table><thead><tr><th>Frame</th><th>Shot</th><th>Type</th><th>Description</th><th>Location</th><th></th></tr></thead><tbody>
+    ${sortShots(p.shots).map(s => `<tr class="${s.done ? "done" : ""}"><td class="thumb">${frameHTML(s)}</td><td>${esc(s.scene)}-${esc(s.shot)}</td><td>${typeName(s.type)}</td>
+      <td>${esc(s.description)}</td><td>${esc(s.location)}</td><td><button class="x" data-rm="${s.id}" title="Delete shot">✕</button></td></tr>`).join("")}
+    </tbody></table>` : `<p class="empty">No shots yet.</p>`;
+  $$("[data-rm]").forEach(b => b.addEventListener("click", () => { p.shots = p.shots.filter(s => s.id !== b.dataset.rm); syncLocations(p); save(); renderShots(); }));
+}
+
+// ================= 2: STORYBOARD =================
+function fillFilter(sel, values, label) {
+  const prev = sel.value;
+  sel.innerHTML = `<option value="">All ${label}</option>` + values.map(v => `<option>${esc(v)}</option>`).join("");
+  if (values.includes(prev)) sel.value = prev;
+}
+function renderBoard() {
+  const p = P();
+  fillFilter($("#f-loc"), [...new Set(p.shots.map(s => s.location))].sort(), "locations");
+  fillFilter($("#f-scene"), [...new Set(p.shots.map(s => s.scene))].sort(natural), "scenes");
+  const fl = $("#f-loc").value, fs = $("#f-scene").value;
+  if (!p.shots.length) { $("#board").innerHTML = `<p class="empty">No shots yet — add some on the Shot list tab.</p>`; return; }
+  $("#board").innerHTML = sortShots(p.shots).filter(s => (!fl || s.location === fl) && (!fs || s.scene === fs)).map(s => `
+    <div class="shot ${s.done ? "done" : ""}">
+      <div class="frame">${frameHTML(s)}<span class="tag">${s.type}</span><span class="src">${s.frame ? "your frame" : "auto guide"}</span></div>
+      <div class="body">
+        <h3>Scene ${esc(s.scene)} · Shot ${esc(s.shot)}</h3>
+        <p class="desc">${esc(s.description)}</p>
+        <p class="meta">📍 ${esc(s.location)}${s.notes ? " · " + esc(s.notes) : ""}</p>
+        <div class="row">
+          <select data-type="${s.id}" title="Shot type">${TYPES.map(t => `<option value="${t[0]}" ${t[0] === s.type ? "selected" : ""}>${t[1]}</option>`).join("")}</select>
+          <label class="btn ghost small" style="cursor:pointer">${s.frame ? "Replace frame" : "Upload frame"}<input type="file" accept="image/*" data-upload="${s.id}" hidden></label>
+          ${s.frame ? `<button class="btn ghost small" data-unframe="${s.id}">Use guide</button>` : ""}
+        </div>
+      </div>
+    </div>`).join("") || `<p class="empty">No shots match these filters.</p>`;
+  const find = (id) => p.shots.find(s => s.id === id);
+  $$("[data-type]").forEach(el => el.addEventListener("change", () => { find(el.dataset.type).type = el.value; save(); renderBoard(); }));
+  $$("[data-unframe]").forEach(el => el.addEventListener("click", () => { find(el.dataset.unframe).frame = null; save(); renderBoard(); }));
+  $$("[data-upload]").forEach(el => el.addEventListener("change", (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    shrinkImage(file, (url) => { find(el.dataset.upload).frame = url; save(); renderBoard(); });
+  }));
+}
+$("#f-loc").addEventListener("change", renderBoard);
+$("#f-scene").addEventListener("change", renderBoard);
+
+// ================= 3: LOCATIONS =================
+function renderLocations() {
+  const p = P(); syncLocations(p);
+  const names = Object.keys(p.locations);
+  if (!names.length) { $("#locs").innerHTML = `<p class="empty">No locations yet — they appear automatically when shots have a location.</p>`; return; }
+  const byLoc = (n) => sortShots(p.shots.filter(s => s.location === n));
+  names.sort((a, b) => byLoc(b).length - byLoc(a).length || a.localeCompare(b));
+  $("#locs").innerHTML = names.map((n, li) => {
+    const L = p.locations[n], g = byLoc(n), done = g.filter(s => s.done).length, next = g.find(s => !s.done);
+    const scenes = [...new Set(g.map(s => s.scene))].sort(natural).join(", ");
+    return `<div class="panel">
+      <div class="lochead"><h3>📍 ${esc(n)}</h3>
+        <label style="font-size:14px"><input type="checkbox" data-scout="${li}" ${L.scouted ? "checked" : ""}> Scouted</label></div>
+      <p class="sub" style="margin:4px 0 0">${g.length} shot${g.length === 1 ? "" : "s"}${scenes ? " · Scene " + esc(scenes) : ""}</p>
+      ${bar("Shots filmed here", done, g.length, "c4")}
+      <div class="locgrid">
+        <div>
+          <label class="f">Address</label><input type="text" data-addr="${li}" value="${esc(L.address)}" placeholder="Where is it?">
+          <label class="f">Notes (parking, power, permits, contacts)</label><textarea data-lnotes="${li}">${esc(L.notes)}</textarea>
+        </div>
+        <div>
+          <label class="f">Reference images (${L.refs.length})</label>
+          <div class="refs">
+            ${L.refs.map((r, ri) => `<div class="ref"><img src="${r}" alt="Reference image of ${esc(n)}"><button data-unref="${li}:${ri}" title="Remove">✕</button></div>`).join("")}
+            <label class="refadd">+ Add photos<input type="file" accept="image/*" multiple data-addref="${li}" hidden></label>
+          </div>
+        </div>
+      </div>
+      ${g.length ? (next ? `<div class="upnext">
+          <div class="upframe">${frameHTML(next)}</div>
+          <div><div class="uplabel">UP NEXT ON SET</div>
+            <div class="upshot">Shot ${esc(next.scene)}-${esc(next.shot)} · ${typeName(next.type)}</div>
+            <div class="updesc">${esc(next.description)}</div>
+            ${next.notes ? `<div class="upnotes">${esc(next.notes)}</div>` : ""}
+            <button class="btn small" data-got="${next.id}" style="margin-top:10px">✓ Got it — next shot</button></div>
+        </div>` : `<div class="upnext wrap">✅ All shots at this location are done. Move to the next location.</div>`) : ""}
+      ${g.length ? `<table><thead><tr><th>Frame</th><th>Shot</th><th>Type</th><th>Description</th><th>Done</th></tr></thead><tbody>
+        ${g.map(s => `<tr class="${s.done ? "done" : ""}"><td class="thumb">${frameHTML(s)}</td><td>${esc(s.scene)}-${esc(s.shot)}</td><td>${typeName(s.type)}</td>
+          <td>${esc(s.description)}${s.notes ? `<br><span style="color:var(--muted);font-size:12px">${esc(s.notes)}</span>` : ""}</td>
+          <td><input type="checkbox" data-done="${s.id}" ${s.done ? "checked" : ""} aria-label="Mark shot done"></td></tr>`).join("")}
+      </tbody></table>` : ""}
+    </div>`;
+  }).join("");
+  const loc = (i) => p.locations[names[i]];
+  $$("[data-scout]").forEach(el => el.addEventListener("change", () => { loc(el.dataset.scout).scouted = el.checked; save(); }));
+  $$("[data-addr]").forEach(el => el.addEventListener("change", () => { loc(el.dataset.addr).address = el.value.trim(); save(); }));
+  $$("[data-lnotes]").forEach(el => el.addEventListener("change", () => { loc(el.dataset.lnotes).notes = el.value.trim(); save(); }));
+  $$("[data-unref]").forEach(el => el.addEventListener("click", () => { const [i, r] = el.dataset.unref.split(":"); loc(i).refs.splice(r, 1); save(); renderLocations(); }));
+  $$("[data-addref]").forEach(el => el.addEventListener("change", (e) => {
+    const files = [...e.target.files]; let left = files.length;
+    files.forEach(f => shrinkImage(f, (url) => { loc(el.dataset.addref).refs.push(url); if (--left === 0) { save(); renderLocations(); } }));
+  }));
+  const shot = (id) => p.shots.find(s => s.id === id);
+  $$("[data-got]").forEach(el => el.addEventListener("click", () => { shot(el.dataset.got).done = true; save(); renderLocations(); }));
+  $$("[data-done]").forEach(el => el.addEventListener("change", () => { shot(el.dataset.done).done = el.checked; save(); renderLocations(); }));
+}
+
+// ================= 4: EQUIPMENT =================
+$("#g-cat").innerHTML = GEAR_CATS.map(c => `<option>${c}</option>`).join("");
+$("#g-add").addEventListener("click", () => {
+  const name = $("#g-name").value.trim(); if (!name) return;
+  P().gear.push({ id: uid(), name, cat: $("#g-cat").value, packed: false }); save(); $("#g-name").value = ""; renderGear();
+});
+$("#g-name").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#g-add").click(); });
+$("#g-kit").addEventListener("click", () => {
+  const p = P(), t = TEMPLATES[p.type] || TEMPLATES["Short film dialogue scene"];
+  const have = new Set(p.gear.map(g => g.name.toLowerCase()));
+  t.gear.forEach(([name, cat]) => { if (!have.has(name.toLowerCase())) p.gear.push({ id: uid(), name, cat, packed: false }); });
+  save(); renderGear();
+});
+$("#g-reset").addEventListener("click", () => { P().gear.forEach(g => g.packed = false); save(); renderGear(); });
+function renderGear() {
+  const p = P(), packed = p.gear.filter(g => g.packed).length;
+  $("#gear-progress").innerHTML = bar("Packed for the shoot", packed, p.gear.length, "c3");
+  const cats = GEAR_CATS.filter(c => p.gear.some(g => g.cat === c));
+  $("#gear").innerHTML = cats.map(c => `<div class="panel gearcat" style="margin:0"><h3>${c}</h3>
+    ${p.gear.filter(g => g.cat === c).map(g => `<div class="gearitem ${g.packed ? "packed" : ""}">
+      <input type="checkbox" data-pack="${g.id}" ${g.packed ? "checked" : ""} aria-label="Packed"><span>${esc(g.name)}</span>
+      <button class="x" data-ungear="${g.id}" title="Remove">✕</button></div>`).join("")}</div>`).join("")
+    || `<p class="empty">No equipment yet — add items or a starter kit.</p>`;
+  $$("[data-pack]").forEach(el => el.addEventListener("change", () => { p.gear.find(g => g.id === el.dataset.pack).packed = el.checked; save(); renderGear(); }));
+  $$("[data-ungear]").forEach(el => el.addEventListener("click", () => { p.gear = p.gear.filter(g => g.id !== el.dataset.ungear); save(); renderGear(); }));
+}
+
+// ================= 5: CALL SHEET =================
+["#cs-date", "#cs-time", "#cs-notes"].forEach(id => $(id).addEventListener("change", () => {
+  const p = P(); p.shootDate = $("#cs-date").value; p.callTime = $("#cs-time").value; p.crewNotes = $("#cs-notes").value; save(); renderSheet();
+}));
+$("#cs-loc").addEventListener("change", renderSheet);
+$("#cs-print").addEventListener("click", () => window.print());
+function renderCallsheet() {
+  const p = P(); syncLocations(p);
+  fillFilter($("#cs-loc"), Object.keys(p.locations), "locations");
+  $("#cs-date").value = p.shootDate || ""; $("#cs-time").value = p.callTime || ""; $("#cs-notes").value = p.crewNotes || "";
+  renderSheet();
+}
+function renderSheet() {
+  const p = P(), sel = $("#cs-loc").value;
+  const names = Object.keys(p.locations).filter(n => !sel || n === sel);
+  $("#sheet").innerHTML = `
+    <div class="shdr">
+      <div><div class="lbl2">Call sheet</div><div class="big">${esc(p.title)}</div><div>${esc(p.type)}</div></div>
+      <div><div class="lbl2">Shoot date</div><div class="big">${fmtDate(p.shootDate)}</div></div>
+      <div><div class="lbl2">Crew call</div><div class="big">${fmtTime(p.callTime)}</div></div>
+    </div>
+    ${p.crewNotes ? `<h4>Notes</h4><p>${esc(p.crewNotes).replace(/\n/g, "<br>")}</p>` : ""}
+    ${names.map(n => {
+      const L = p.locations[n], g = sortShots(p.shots.filter(s => s.location === n));
+      return `<h4>📍 ${esc(n)}</h4>
+        <p style="margin:4px 0">${L.address ? esc(L.address) : "<i>Address not added yet</i>"}${L.notes ? "<br><span style='color:#555'>" + esc(L.notes) + "</span>" : ""}</p>
+        ${L.refs.length ? `<div class="refs">${L.refs.slice(0, 4).map(r => `<img src="${r}" alt="">`).join("")}</div>` : ""}
+        <table style="margin-top:8px"><thead><tr><th>#</th><th>Frame</th><th>Shot</th><th>Type</th><th>Description</th><th>Notes</th></tr></thead><tbody>
+        ${g.map((s, i) => `<tr><td>${i + 1}</td><td class="thumb">${frameHTML(s)}</td><td>${esc(s.scene)}-${esc(s.shot)}</td><td>${typeName(s.type)}</td><td>${esc(s.description)}</td><td>${esc(s.notes)}</td></tr>`).join("")}
+        </tbody></table>`;
+    }).join("") || "<p><i>No shots yet.</i></p>"}
+    <h4>Equipment</h4>
+    <div class="cols">${p.gear.map(g => `<div>${g.packed ? "☑" : "☐"} ${esc(g.name)} <span style="color:#777">· ${g.cat}</span></div>`).join("") || "<i>No equipment listed.</i>"}</div>`;
+}
+
+// ================= Navigation =================
+function go(v) { view = v; render(); }
+function render() {
+  if (!P() && state.projects.length) state.activeId = state.projects[0].id;
+  const p = P();
+  $("#film-switch").innerHTML = state.projects.map(x => `<option value="${x.id}" ${x.id === state.activeId ? "selected" : ""}>${esc(x.title)}</option>`).join("");
+  $("#switch-wrap").classList.toggle("hidden", !p);
+  if (!p && view !== "home") view = "home";
+  $$("nav button").forEach(b => { b.classList.toggle("active", b.dataset.view === view); b.disabled = !p && b.dataset.view !== "home"; });
+  ["home", "shots", "board", "locations", "gear", "callsheet"].forEach(n => $("#view-" + n).classList.toggle("hidden", n !== view));
+  renderChrome(p);
+  ({ home: renderHome, shots: renderShots, board: renderBoard, locations: renderLocations, gear: renderGear, callsheet: renderCallsheet })[view]();
+}
+$$("nav button").forEach(b => b.addEventListener("click", () => go(b.dataset.view)));
+const initials = (t) => t.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("") || "?";
+function renderChrome(p) {
+  $("#rail").innerHTML = `<button class="ricon home ${view === "home" ? "on" : ""}" data-rail="home" title="All films">🎬</button><div class="rsep"></div>` +
+    state.projects.map(x => `<button class="ricon ${x.id === state.activeId && view !== "home" ? "on" : ""}" data-rail="${x.id}" title="${esc(x.title)}">${esc(initials(x.title))}<span class="ring">${stats(x).overall}%</span></button>`).join("") +
+    `<button class="ricon add" data-rail="new" title="New film">+</button>`;
+  $$("[data-rail]").forEach(b => b.addEventListener("click", () => {
+    const r = b.dataset.rail;
+    if (r === "home") return go("home");
+    if (r === "new") { go("home"); $("#nf-title").focus(); return; }
+    state.activeId = r; save(); go(view === "home" ? "locations" : view);
+  }));
+  const showFilm = p && view !== "home";
+  $("#srv-name").textContent = showFilm ? p.title : "FrameList";
+  $("#srv-sub").textContent = showFilm ? p.type : "Film production hub";
+  $("#side-foot").innerHTML = p ? `<div style="color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px">${esc(p.title)}</div>${bar("Ready overall", stats(p).overall, 100, "c3").replace(/<b>.*?<\/b>/, `<b>${stats(p).overall}%</b>`)}` : "";
+}
+$("#film-switch").addEventListener("change", (e) => { state.activeId = e.target.value; save(); render(); });
+
+load(); render();
+</script>
+</body>
+</html>
